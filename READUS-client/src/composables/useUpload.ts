@@ -1,29 +1,31 @@
-import api from '@/api/client';
-import type { Upload } from '@/types';
+import { ref } from 'vue';
+import { mediaApi } from '@/api/endpoints';
 
 export function useUpload() {
+  const uploading = ref(false);
+  const progress = ref(0);
+
   const initUpload = async (file: File, entityType: 'MESSAGE' | 'DISCUSSION', entityId: string) => {
-    const { data } = await api.post('/media/upload', {
+    return mediaApi.initUpload({
       file_name: file.name,
       content_type: file.type,
       parent_entity_type: entityType,
       parent_entity_id: entityId
     });
-    return data as Upload & { s3_upload_url: string };
   };
 
-  const uploadToS3 = async (url: string, file: File) => {
-    await fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
+  const uploadToS3 = async (s3Url: string, file: File) => {
+    const res = await fetch(s3Url, { method: 'PUT', body: file });
+    if (!res.ok) throw new Error('S3 upload failed');
   };
 
   const finalizeUpload = async (uploadId: string) => {
-    await api.post(`/media/upload/${uploadId}`);
+    await mediaApi.finalizeUpload(uploadId);
   };
 
-  const pollStatus = async (uploadId: string): Promise<Upload> => {
-    const { data } = await api.get(`/media/${uploadId}/status`);
-    return data as Upload;
+  const pollStatus = async (uploadId: string) => {
+    return mediaApi.getStatus(uploadId);
   };
 
-  return { initUpload, uploadToS3, finalizeUpload, pollStatus };
+  return { uploading, progress, initUpload, uploadToS3, finalizeUpload, pollStatus };
 }

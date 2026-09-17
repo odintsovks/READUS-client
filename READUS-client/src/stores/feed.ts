@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import api from '@/api/client';
+import { feedApi } from '@/api/endpoints';
 import type { FeedItem } from '@/types';
+import { useAuthStore } from './auth';
 
 export const useFeedStore = defineStore('feed', {
   state: () => ({
@@ -8,18 +9,18 @@ export const useFeedStore = defineStore('feed', {
     cursor: '',
     hasMore: true,
     loading: false,
-    error: '',
+    error: ''
   }),
   getters: {
     isEmpty: (s) => s.items.length === 0,
-    isLoading: (s) => s.loading,
+    isLoading: (s) => s.loading
   },
   actions: {
     async fetchFeed(initialCursor = '') {
       this.loading = true;
       this.error = '';
       try {
-        const { data } = await api.get('/feed', { params: { cursor: initialCursor || this.cursor, limit: 20 } });
+        const data = await feedApi.get({ cursor: initialCursor || this.cursor, limit: 20 });
         this.items = initialCursor ? [...this.items, ...data.items] : data.items;
         this.cursor = data.next_cursor || '';
         this.hasMore = !!data.next_cursor;
@@ -37,11 +38,12 @@ export const useFeedStore = defineStore('feed', {
 
     async trackEvent(eventType: 'VIEW_DISCUSSION' | 'REACTION' | 'POST', entityId: string, pageUrl: string) {
       try {
-        await api.post('/analytics/events', {
-          user_id: this.$state.token ? 'current-user' : 'anonymous',
+        const auth = useAuthStore();
+        await feedApi.trackEvent({
+          user_id: auth.isAuthenticated ? 'current-user' : 'anonymous',
           event_type: eventType,
           entity_id: entityId,
-          page_url: pageUrl,
+          page_url: pageUrl
         });
       } catch {
         // Analytics are best-effort; don't break UX
@@ -53,6 +55,6 @@ export const useFeedStore = defineStore('feed', {
       this.cursor = '';
       this.hasMore = true;
       this.error = '';
-    },
-  },
+    }
+  }
 });

@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '@/api/client';
+import { usersApi } from '@/api/endpoints';
 import { useAuthStore } from '@/stores/auth';
 
 const auth = useAuthStore();
@@ -53,7 +53,7 @@ const form = ref({ bio: '', location: '' });
 
 onMounted(async () => {
   try {
-    const { data } = await api.get('/users/me');
+    const data = await usersApi.me();
     profile.value = data;
     form.value = { bio: data.bio || '', location: data.location || '' };
   } catch {
@@ -68,7 +68,7 @@ const handleUpdate = async () => {
   error.value = '';
   success.value = false;
   try {
-    await api.put('/users/me', { bio: form.value.bio, location: form.value.location });
+    await usersApi.updateMe({ bio: form.value.bio, location: form.value.location });
     profile.value = { ...profile.value, ...form.value };
     success.value = true;
     setTimeout(() => success.value = false, 3000);

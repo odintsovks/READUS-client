@@ -25,8 +25,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import api from '@/api/client';
-import type { Discussion, Message } from '@/types';
+import { discussionsApi, messagesApi, reactionsApi, feedApi } from '@/api/endpoints';
+import type { Discussion, Message, ReactionType } from '@/types';
 
 const route = useRoute();
 const discussion = ref<Discussion | null>(null);
@@ -34,28 +34,25 @@ const messages = ref<Message[]>([]);
 const replyContent = ref('');
 
 onMounted(async () => {
-  const res = await api.get(`/discussions/${route.params.id}`);
-  discussion.value = res.data;
-  const msgs = await api.get(`/discussions/${route.params.id}/messages`);
-  messages.value = msgs.data;
+  discussion.value = await discussionsApi.get(String(route.params.id));
+  messages.value = await messagesApi.listByDiscussion(String(route.params.id));
   // Track analytics event
-  await api.post('/analytics/events', { user_id: 'current-user', event_type: 'VIEW_DISCUSSION', entity_id: route.params.id, page_url: `/discussion/${route.params.id}` });
+  await feedApi.trackEvent({ user_id: 'current-user', event_type: 'VIEW_DISCUSSION', entity_id: String(route.params.id), page_url: `/discussion/${route.params.id}` });
 });
 
 const postReply = async () => {
-  await api.post('/messages', {
-    discussion_id: route.params.id,
+  await messagesApi.create({
+    discussion_id: String(route.params.id),
     parent_message_id: null,
     content: replyContent.value
   });
   replyContent.value = '';
   // Refetch messages
-  const msgs = await api.get(`/discussions/${route.params.id}/messages`);
-  messages.value = msgs.data;
+  messages.value = await messagesApi.listByDiscussion(String(route.params.id));
 };
 
-const toggleReaction = async (msgId: string, type: number) => {
-  await api.post(`/messages/${msgId}/reactions`, { type });
+const toggleReaction = async (msgId: string, type: ReactionType) => {
+  await reactionsApi.addMessageReaction(msgId, { type });
   // Optimistic UI update or refetch
 };
 </script>

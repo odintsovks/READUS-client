@@ -21,7 +21,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import api from '@/api/client';
+import { authApi } from '@/api/endpoints';
 
 const username = ref('');
 const email = ref('');
@@ -40,7 +40,7 @@ const handleRegister = async () => {
 
   loading.value = true;
   try {
-    await api.post('/auth/register', {
+    await authApi.register({
       username: username.value,
       email: email.value,
       password: password.value

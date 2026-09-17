@@ -1,15 +1,6 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-    <nav class="p-6 flex justify-between items-center max-w-6xl mx-auto">
-      <h1 class="text-2xl font-bold text-blue-800">READUS</h1>
-      <div class="space-x-4">
-        <router-link v-if="!authStore.isAuthenticated" to="/login" class="px-4 py-2 text-blue-600 hover:bg-blue-50 rounded">Login</router-link>
-        <router-link v-if="!authStore.isAuthenticated" to="/register" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Register</router-link>
-        <router-link v-else to="/feed" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Go to Feed</router-link>
-      </div>
-    </nav>
-
-    <main class="max-w-6xl mx-auto px-6 py-16 text-center">
+  <div class="bg-gradient-to-br from-blue-50 to-indigo-100">
+    <main class="max-w-6xl mx-auto px-6 py-16 sm:py-24 text-center">
       <h2 class="text-5xl font-extrabold text-gray-900 mb-6">Where Ideas Come Alive</h2>
       <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto">
         Join thousands of developers, creators, and thinkers in structured discussions.

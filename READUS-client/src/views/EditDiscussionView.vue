@@ -13,17 +13,18 @@
 
       <div>
         <label class="block text-sm font-medium mb-1">Title</label>
-        <input v-model="form.title" type="text" class="w-full p-3 border rounded focus:ring-2 focus:ring-blue-500 outline-none" required />
+        <input v-model="form.title" type="text" maxlength="150" class="w-full p-3 border rounded focus:ring-2 focus:ring-blue-500 outline-none" required />
+        <p class="mt-1 text-right text-xs text-gray-400">{{ form.title.length }}/150</p>
       </div>
 
       <div>
         <label class="block text-sm font-medium mb-1">Content</label>
-        <textarea v-model="form.content" rows="6" class="w-full p-3 border rounded focus:ring-2 focus:ring-blue-500 outline-none" required></textarea>
+        <textarea v-model="form.content" rows="6" maxlength="10000" class="w-full p-3 border rounded focus:ring-2 focus:ring-blue-500 outline-none" required></textarea>
       </div>
 
       <div v-if="!isEdit">
         <label class="block text-sm font-medium mb-1">First Message (optional)</label>
-        <textarea v-model="form.message_content" rows="4" class="w-full p-3 border rounded focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+        <textarea v-model="form.message_content" rows="4" maxlength="10000" class="w-full p-3 border rounded focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
       </div>
 
       <div class="flex gap-4">
@@ -40,7 +41,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import api from '@/api/client';
+import { branchesApi, discussionsApi } from '@/api/endpoints';
 import type { Branch, Discussion } from '@/types';
 
 const route = useRoute();
@@ -61,11 +62,10 @@ const form = ref({
 
 onMounted(async () => {
   try {
-    const { data } = await api.get('/branches');
-    branches.value = data;
+    branches.value = await branchesApi.list();
 
     if (isEdit.value) {
-      const { data: disc } = await api.get(`/discussions/${route.params.id}`);
+      const disc = await discussionsApi.get(String(route.params.id));
       discussion.value = disc;
       form.value = {
         branch_id: disc.branch_id,
@@ -84,19 +84,21 @@ const handleSubmit = async () => {
   error.value = '';
   try {
     if (isEdit.value) {
-      await api.put(`/discussions/${route.params.id}`, {
-        title: form.value.title,
-        content: form.value.content
+      // PUT expects the UUID; route param may be a slug, so use the loaded discussion's id
+      await discussionsApi.update(discussion.value!.id, {
+        title: form.value.title.trim(),
+        content: form.value.content.trim()
       });
+      router.push(`/discussion/${route.params.id}`);
     } else {
-      await api.post('/discussions', {
+      const created = await discussionsApi.create({
         branch_id: form.value.branch_id,
-        title: form.value.title,
-        content: form.value.content,
-        message_content: form.value.message_content
+        title: form.value.title.trim(),
+        content: form.value.content.trim(),
+        message_content: form.value.message_content.trim() || undefined
       });
+      router.push(`/discussion/${created.slug || created.id}`);
     }
-    router.push(`/discussion/${isEdit.value ? route.params.id : 'new'}`);
   } catch (err: any) {
     error.value = err.response?.data?.detail || 'Failed to save discussion';
   } finally {
